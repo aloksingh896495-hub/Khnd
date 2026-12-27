@@ -1,0 +1,35 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Unzip project
+        run: |
+          for f in *.zip; do
+            if [ -f "$f" ]; then unzip -o "$f"; fi
+          done
+
+      - name: Build APK
+        run: |
+          FILE=$(find . -name settings.gradle.kts | head -n 1)
+          if [ -z "$FILE" ]; then echo "Project not found. Upload GUPSAP App.zip"; exit 1; fi
+          cd "$(dirname "$FILE")"
+          bash ./gradlew assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GUPSAP-debug
+          path: '**/build/outputs/apk/debug/*.apk'
